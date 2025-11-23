@@ -19,42 +19,40 @@ let
 
   urls = map (drv: {
     url = head (drv.urls or [ drv.url ]);
-    outputHash = if builtins.hasAttr "outputHash" drv
-    && (!lib.strings.hasSuffix "=" drv.outputHash
-      || !lib.strings.hasInfix "-" drv.outputHash) then
-      builtins.convertHash {
-        hash = drv.outputHash;
-        toHashFormat = "sri";
-        hashAlgo =
-          if drv.outputHashAlgo != null then
-            drv.outputHashAlgo
-          else
-            "sha256";
-      }
-    else
-      drv.outputHash or "";
+    outputHash =
+      if
+        builtins.hasAttr "outputHash" drv
+        && (!lib.strings.hasSuffix "=" drv.outputHash || !lib.strings.hasInfix "-" drv.outputHash)
+      then
+        builtins.convertHash {
+          hash = drv.outputHash;
+          toHashFormat = "sri";
+          hashAlgo = if drv.outputHashAlgo != null then drv.outputHashAlgo else "sha256";
+        }
+      else
+        drv.outputHash or "";
     outputHashAlgo = drv.outputHashAlgo or "";
     name = drv.name;
     outputHashMode = drv.outputHashMode or "";
     postFetch = drv.postFetch or "";
     rev = drv.rev or "";
     submodule = builtins.hasAttr "fetchSubmodules" drv && drv.fetchSubmodules;
-    sparseCheckout =
-      if builtins.hasAttr "sparseCheckout" drv then drv.sparseCheckout else [ ];
-    type = if builtins.hasAttr "SVN_SSH" drv then
-      "svn"
-    else if builtins.hasAttr "fetchSubmodules" drv then
-      "git"
-    else if builtins.hasAttr "subrepoClause" drv then
-      "hg"
-    else
-      "url";
+    sparseCheckout = if builtins.hasAttr "sparseCheckout" drv then drv.sparseCheckout else [ ];
+    type =
+      if builtins.hasAttr "SVN_SSH" drv then
+        "svn"
+      else if builtins.hasAttr "fetchSubmodules" drv then
+        "git"
+      else if builtins.hasAttr "subrepoClause" drv then
+        "hg"
+      else
+        "url";
     nixStorePath = drv.out;
   }) fetchurlDependencies;
 
-  fetchurlDependencies =
-    filter (drv: drv.outputHash or "" != "" && (drv ? url || drv ? urls))
-    dependencies;
+  fetchurlDependencies = filter (
+    drv: drv.outputHash or "" != "" && (drv ? url || drv ? urls)
+  ) dependencies;
 
   # If a dichotomy is needed on nixpkgs:/
   # subset = let
@@ -69,7 +67,8 @@ let
     operator = { key, value }: map keyDrv (immediateDependenciesOf value);
   });
 
-  derivationsIn' = x:
+  derivationsIn' =
+    x:
     if !canEval x then
       [ ]
     else if isDerivation x then
@@ -81,19 +80,32 @@ let
     else
       [ ];
 
-  keyDrv = drv:
-    if canEval drv.drvPath then {
-      key = drv.drvPath;
-      value = drv;
-    } else
+  keyDrv =
+    drv:
+    if canEval drv.drvPath then
+      {
+        key = drv.drvPath;
+        value = drv;
+      }
+    else
       { };
 
-  immediateDependenciesOf = drv:
-    concatLists (mapAttrsToList (n: v: derivationsIn v) (removeAttrs drv
-      ([ "meta" "passthru" ]
-        ++ optionals (drv ? passthru) (attrNames drv.passthru))));
+  immediateDependenciesOf =
+    drv:
+    concatLists (
+      mapAttrsToList (n: v: derivationsIn v) (
+        removeAttrs drv (
+          [
+            "meta"
+            "passthru"
+          ]
+          ++ optionals (drv ? passthru) (attrNames drv.passthru)
+        )
+      )
+    );
 
-  derivationsIn = x:
+  derivationsIn =
+    x:
     if !canEval x then
       [ ]
     else if isDerivation x then
@@ -105,4 +117,5 @@ let
 
   canEval = val: (builtins.tryEval val).success;
 
-in uniqueUrls
+in
+uniqueUrls
