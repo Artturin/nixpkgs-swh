@@ -48,6 +48,7 @@
 
       packages.x86_64-linux.nixpkgs-swh-generate = pkgs.nixpkgs-swh-generate;
       defaultPackage.x86_64-linux = pkgs.nixpkgs-swh-generate;
+      formatter.x86_64-linux = pkgs.nixfmt-tree;
 
       nixosModules.nixpkgs-swh =
         {
