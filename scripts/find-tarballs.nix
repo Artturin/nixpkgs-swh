@@ -17,6 +17,13 @@ let
     operator = const [ ];
   });
 
+  hashAlgoList = [
+    "md5"
+    "sha1"
+    "sha256"
+    "sha512"
+  ];
+
   urls = map (drv: {
     url = head (drv.urls or [ drv.url ]);
     outputHash =
@@ -27,7 +34,11 @@ let
         builtins.convertHash {
           hash = drv.outputHash;
           toHashFormat = "sri";
-          hashAlgo = if drv.outputHashAlgo != null then drv.outputHashAlgo else "sha256";
+          hashAlgo =
+            if drv.outputHashAlgo != null then
+              drv.outputHashAlgo
+            else
+              lib.findFirst (algo: lib.hasInfix algo drv.outputHash) drv.outputHashAlgo hashAlgoList;
         }
       else
         drv.outputHash or "";
